@@ -104,3 +104,12 @@ sign() {
   [ "$status" -eq 1 ]
   [[ "$output" == *"not SSH-signed by a key in allowed-signers"* ]]
 }
+
+@test "rejects a tag name that git would parse as an option" {
+  obj="$(git cat-file -p v1.0.0 | sed -n 's/^object //p')"
+  tagobj="$(printf 'object %s\ntype commit\ntag --no-column\ntagger t <t@example.com> 0 +0000\n\nunsigned\n' "$obj" | git mktag)"
+  git update-ref -- refs/tags/--no-column "$tagobj"
+  TAG=--no-column run "$SCRIPT"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"starts with '-'"* ]]
+}

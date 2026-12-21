@@ -16,6 +16,7 @@ fail() { echo "::error::verify-release-tag: $*"; exit 1; }
 
 [ "${REF_TYPE:-}" = tag ] || fail "run from a tag ref, not ${REF_TYPE:-an unknown ref type} '${TAG:-}'"
 [ -n "${TAG:-}" ] || fail "no tag name"
+case "$TAG" in -*) fail "tag name '${TAG}' starts with '-'" ;; esac
 [ -n "${ALLOWED_SIGNERS:-}" ] || fail "allowed-signers is empty (is the org variable SUNSTONE_ALLOWED_TAG_SIGNERS shared with this repository?)"
 command -v ssh-keygen >/dev/null || fail "ssh-keygen is not installed on this runner"
 
@@ -52,7 +53,7 @@ git merge-base --is-ancestor "$commit" "$branch_ref" \
 git -c gpg.format=ssh -c gpg.ssh.program=ssh-keygen \
   -c gpg.ssh.allowedSignersFile="$signers" \
   -c gpg.openpgp.program=false -c gpg.x509.program=false \
-  -c gpg.minTrustLevel=fully tag -v "$TAG" \
+  -c gpg.minTrustLevel=fully verify-tag "$(git rev-parse --verify "${ref}^{tag}")" \
   || fail "${TAG} is not SSH-signed by a key in allowed-signers"
 
 echo "verify-release-tag: ${TAG} OK (${commit})"
