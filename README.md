@@ -88,6 +88,34 @@ with `setup-kustomize`.
     environments: dev prod  # default
 ```
 
+### `verify-release-tag`
+
+Gate for release workflows that run on a `v*` tag push. Fails unless the tag
+is annotated, its tag object is named like the ref, it still points at the
+pushed commit, the commit is on the default branch, and the tag is SSH-signed
+by a key in `allowed-signers`. It fetches the tag itself, so the job needs no
+checkout, and it never reads signers from the repository.
+
+```yaml
+jobs:
+  verify-tag:
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - uses: sunstoneinstitute/actions/verify-release-tag@<full commit SHA> # vX.Y.Z
+        with:
+          allowed-signers: ${{ vars.SUNSTONE_ALLOWED_TAG_SIGNERS }}
+  publish:
+    needs: verify-tag
+    environment: release
+# outputs: commit
+```
+
+Pin this action by commit SHA. Every publishing job must `needs:` the verify
+job. `SUNSTONE_ALLOWED_TAG_SIGNERS` is the org variable that lists the release tag signers, shared
+with the repos that release.
+
 ### `combine-prs`
 
 Combines open dependabot PRs into the oldest one nightly using server-side

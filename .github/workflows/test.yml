@@ -11,14 +11,14 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - run: shellcheck combine-prs/lib.sh combine-prs/combine-prs.sh scripts/bump-release.sh sunstone-package-push/push.sh
+      - run: shellcheck combine-prs/lib.sh combine-prs/combine-prs.sh scripts/bump-release.sh sunstone-package-push/push.sh verify-release-tag/verify.sh
   bats:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - run: sudo npm install -g bats
-      - run: bats combine-prs/test scripts/test sunstone-package-push/test
+      - run: bats combine-prs/test scripts/test sunstone-package-push/test verify-release-tag/test
   update-deploy-branch:
     runs-on: ubuntu-26.04
     timeout-minutes: 10

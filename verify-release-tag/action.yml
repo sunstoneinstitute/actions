@@ -1,0 +1,44 @@
+name: Verify Release Tag
+description: >
+  Fail unless the pushed tag is an annotated tag whose tag object is named
+  like the ref, still points at the pushed commit, sits on the default branch
+  and is SSH-signed by a key in allowed-signers.
+
+inputs:
+  allowed-signers:
+    description: >
+      Trusted release keys in ssh-keygen ALLOWED SIGNERS format. Pass the org
+      variable (vars.SUNSTONE_ALLOWED_TAG_SIGNERS). Never read it from the repository.
+    required: true
+  tag:
+    description: Tag name to verify
+    required: false
+    default: ${{ github.ref_name }}
+  default-branch:
+    description: Branch the tagged commit must be reachable from
+    required: false
+    default: ${{ github.event.repository.default_branch }}
+  token:
+    description: Token that can read the repository (needs contents read)
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  commit:
+    description: The verified commit SHA the tag points at
+    value: ${{ steps.verify.outputs.commit }}
+
+runs:
+  using: composite
+  steps:
+    - id: verify
+      shell: bash
+      env:
+        ALLOWED_SIGNERS: ${{ inputs.allowed-signers }}
+        TAG: ${{ inputs.tag }}
+        DEFAULT_BRANCH: ${{ inputs.default-branch }}
+        TOKEN: ${{ inputs.token }}
+        REF_TYPE: ${{ github.ref_type }}
+        EXPECTED_SHA: ${{ github.sha }}
+        REPO_URL: ${{ github.server_url }}/${{ github.repository }}.git
+      run: '"${GITHUB_ACTION_PATH}/verify.sh"'
