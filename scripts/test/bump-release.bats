@@ -114,3 +114,27 @@ init_repo() {
   [ "$(git rev-parse 'v1.2.3^{commit}')" = "$(git rev-parse HEAD~1)" ]
   [ -z "$(git tag --points-at HEAD | grep -E '^v[0-9]+\.' || true)" ]
 }
+
+@test "latest_deploy_version picks the highest across v and deploy- tags" {
+  run bash -c 'printf "%s\n" v1 v1.0.9 deploy-1.0.10 v1.1 server-v9.9.9 deploy-v3.0.0 v0.5.24 | { source "'"${BATS_TEST_DIRNAME}"'/../bump-release.sh"; latest_deploy_version; }'
+  [ "$status" -eq 0 ]
+  [ "$output" = "1.0.10" ]
+}
+
+@test "latest_deploy_version emits nothing when there are no version tags" {
+  run bash -c 'printf "%s\n" v1 main | { source "'"${BATS_TEST_DIRNAME}"'/../bump-release.sh"; latest_deploy_version; }'
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}
+
+@test "latest_patch_for picks the highest patch of one major.minor across both patterns" {
+  run bash -c 'printf "%s\n" v0.5.0 v0.5.24 deploy-0.5.25 v1.0.3 v0.50.9 | { source "'"${BATS_TEST_DIRNAME}"'/../bump-release.sh"; latest_patch_for 0.5; }'
+  [ "$status" -eq 0 ]
+  [ "$output" = "25" ]
+}
+
+@test "latest_patch_for emits nothing when the major.minor has no tags" {
+  run bash -c 'printf "%s\n" v1.1 v1.0.3 | { source "'"${BATS_TEST_DIRNAME}"'/../bump-release.sh"; latest_patch_for 0.5; }'
+  [ "$status" -eq 0 ]
+  [ -z "$output" ]
+}

@@ -3,7 +3,7 @@ description: >
   Compute a semver prod tag either from pyproject.toml, package.json, or a
   plain-text VERSION file's major.minor (auto-incrementing the patch number
   based on existing git tags), or, when bump is set, purely from the
-  highest existing vX.Y.Z git tag.
+  highest existing vX.Y.Z or deploy-X.Y.Z git tag.
 
 inputs:
   version-file:
@@ -16,7 +16,7 @@ inputs:
   bump:
     description: >
       Version bump type: patch, minor, or major. When set, the next
-      version is computed from the highest existing vX.Y.Z git tag
+      version is computed from the highest existing vX.Y.Z or deploy-X.Y.Z git tag
       (starting from 0.0.0 if none) and version-file is ignored.
     required: false
 
@@ -51,10 +51,11 @@ runs:
             echo "::warning::Could not fetch tags; computing from local tags only"
           fi
           source "${GITHUB_ACTION_PATH}/../scripts/bump-release.sh"
-          if [ -z "$(git tag | latest_semver_tag || true)" ]; then
-            echo "::warning::No vX.Y.Z tags found; starting from 0.0.0"
+          BASE="$(git tag | latest_deploy_version)"
+          if [ -z "$BASE" ]; then
+            echo "::warning::No vX.Y.Z or deploy-X.Y.Z tags found; starting from 0.0.0"
           fi
-          NEW="$(next_version_from_tags "$BUMP")"
+          NEW="$(next_version "${BASE:-0.0.0}" "$BUMP")"
           MAJOR_MINOR="${NEW%.*}"
           echo "major_minor=${MAJOR_MINOR}" >> "$GITHUB_OUTPUT"
           echo "tag=v${NEW}" >> "$GITHUB_OUTPUT"
@@ -107,15 +108,12 @@ runs:
           exit 1
         fi
 
-        # Find latest patch tag and increment. Take the first line with a
-        # parameter expansion rather than `| head -1`, which would kill
-        # git tag with SIGPIPE and trip `pipefail` (exit 141).
-        TAGS=$(git tag --list "v${MAJOR_MINOR}.*" --sort=-v:refname)
-        LATEST_TAG=${TAGS%%$'\n'*}
-        if [ -z "$LATEST_TAG" ]; then
+        # Highest existing patch across vX.Y.N and deploy-X.Y.N tags, plus one.
+        source "${GITHUB_ACTION_PATH}/../scripts/bump-release.sh"
+        PATCH="$(git tag | latest_patch_for "$MAJOR_MINOR")"
+        if [ -z "$PATCH" ]; then
           PROD_TAG="v${MAJOR_MINOR}.0"
         else
-          PATCH="${LATEST_TAG##"v${MAJOR_MINOR}."}"
           PROD_TAG="v${MAJOR_MINOR}.$((PATCH + 1))"
         fi
 
