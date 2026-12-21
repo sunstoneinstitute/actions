@@ -25,7 +25,11 @@ Computes a semver prod tag by reading major.minor from `pyproject.toml`,
 `package.json`, or a plain-text `VERSION` file, and auto-incrementing the
 patch number based on existing git tags. Alternatively, pass
 `bump: patch|minor|major` to compute the next version from the highest
-existing `vX.Y.Z` tag, ignoring the version file.
+existing `vX.Y.Z` or `deploy-X.Y.Z` tag, ignoring the version file.
+
+Both `vX.Y.Z` and `deploy-X.Y.Z` git tags count as existing versions, so a
+repo that moved its deploy tags to `deploy-` keeps its numbering. The output
+is always the image tag form, `vX.Y.Z`.
 
 ```yaml
 - uses: sunstoneinstitute/actions/compute-version@v1
@@ -60,7 +64,8 @@ updates the target deploy branch, and creates a git tag.
     to-registry: ${{ vars.PROD__DOCKER_REGISTRY }}/my-app
     version-file: hugin/pyproject.toml
     # bump: minor  # optional: version from git tags instead of version-file
-# outputs: from-tag, to-tag, source-sha
+    git-tag-prefix: deploy-  # git tag deploy-X.Y.Z; default "v" gives vX.Y.Z
+# outputs: from-tag, to-tag (image tag vX.Y.Z), git-tag, source-sha
 ```
 
 Caller must: `actions/checkout@v4` with `fetch-depth: 0` and authenticate

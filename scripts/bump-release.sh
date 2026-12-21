@@ -35,6 +35,22 @@ next_version_from_tags() {
   next_version "${base:-0.0.0}" "$bump"
 }
 
+# latest_deploy_version
+# Read newline-separated tags on stdin; echo the highest bare X.Y.Z among
+# vX.Y.Z and deploy-X.Y.Z tags. Deploy tags were vX.Y.Z before deploy-X.Y.Z,
+# so both count. Empty output if there are none.
+latest_deploy_version() {
+  { sed -nE 's/^(v|deploy-)([0-9]+\.[0-9]+\.[0-9]+)$/\2/p' || true; } | sort -V | tail -1
+}
+
+# latest_patch_for <major.minor>
+# Read newline-separated tags on stdin; echo the highest patch number among
+# v<major.minor>.N and deploy-<major.minor>.N tags. Empty output if none.
+latest_patch_for() {
+  local mm="${1//./\\.}"
+  { sed -nE "s/^(v|deploy-)${mm}\.([0-9]+)$/\2/p" || true; } | sort -n | tail -1
+}
+
 # changes_action_code
 # Read newline-separated changed paths on stdin. Succeed if any path is in a
 # top-level directory holding an action.yml (an action) or in scripts/ outside

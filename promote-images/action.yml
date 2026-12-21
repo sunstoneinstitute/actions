@@ -63,14 +63,24 @@ inputs:
       deploy/overlays/hzdev). When omitted, auto-detected from overlay-base
       and from-env: tries the per-image subdir first, falls back to flat.
     required: false
+  git-tag-prefix:
+    description: >
+      Prefix of the git tag created for the promotion. The git tag is
+      <prefix>X.Y.Z. Image tags are always vX.Y.Z. Pass "deploy-" in repos
+      where vX.Y.Z git tags are reserved for signed releases.
+    required: false
+    default: v
 
 outputs:
   from-tag:
     description: Image tag on the source environment
     value: ${{ steps.resolve.outputs.tag }}
   to-tag:
-    description: Semver tag applied to the target environment
+    description: Image tag applied to the target environment (vX.Y.Z)
     value: ${{ steps.version.outputs.tag }}
+  git-tag:
+    description: Git tag created for the promotion (<git-tag-prefix>X.Y.Z)
+    value: ${{ steps.gittag.outputs.tag }}
   source-sha:
     description: Commit SHA on the source deploy branch that was promoted
     value: ${{ steps.resolve.outputs.sha }}
@@ -221,9 +231,14 @@ runs:
         overlay-path: ${{ steps.overlay.outputs.path }}
 
     - name: Create git tag
+      id: gittag
       shell: bash
+      env:
+        IMAGE_TAG: ${{ steps.version.outputs.tag }}
+        PREFIX: ${{ inputs.git-tag-prefix }}
       run: |
-        TAG="${{ steps.version.outputs.tag }}"
+        TAG="${PREFIX}${IMAGE_TAG#v}"
         git tag "$TAG"
         git push origin "$TAG"
+        echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
         echo "Tagged ${TAG}"
